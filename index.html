@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WordPress Performance Audit Checklist | Darshan Patel</title>
+<meta name="description" content="Interactive checklist to audit a WordPress site for speed: caching, images, database, theme and plugins. Built by Darshan Patel, WordPress developer.">
+<style>
+:root{--bg:#0f1020;--card:#181a33;--ink:#eceefc;--mut:#9ba0c9;--acc:#7c5cff;--ok:#2fd39a;--warn:#ffb84d}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+.wrap{max-width:860px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:clamp(1.6rem,4vw,2.4rem);margin:0 0 6px}p.lead{color:var(--mut);margin:0 0 24px}
+.score{position:sticky;top:0;background:var(--bg);padding:14px 0;z-index:2}
+.bar{height:12px;background:#262850;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--ok));transition:width .3s}
+.meta{display:flex;justify-content:space-between;font-size:.9rem;color:var(--mut);margin-top:6px}
+section{background:var(--card);border-radius:14px;padding:18px 20px;margin:16px 0}
+h2{margin:0 0 10px;font-size:1.1rem}
+label{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-top:1px solid #262850;cursor:pointer}
+label:first-of-type{border-top:0}input{margin-top:5px;accent-color:var(--acc);width:18px;height:18px;flex:none}
+small{display:block;color:var(--mut)}.tag{font-size:.7rem;padding:2px 8px;border-radius:99px;background:#2a2d57;margin-left:8px;color:var(--warn)}
+button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer}
+footer{margin-top:30px;color:var(--mut);font-size:.9rem}a{color:#b6a6ff}
+</style></head><body><div class="wrap">
+<h1>WordPress Performance Audit Checklist</h1>
+<p class="lead">Tick what your site already does. Your progress is saved in this browser.</p>
+<div class="score"><div class="bar"><i id="bar"></i></div><div class="meta"><span id="txt">0 of 0 done</span><span id="grade"></span></div></div>
+<div id="list"></div>
+<p><button id="reset">Reset checklist</button></p>
+<footer>Built by <a href="https://itsdarshanpatel.com">Darshan Patel</a>, WordPress developer. Need a speed audit or a custom theme? <a href="https://itsdarshanpatel.com/contact/">Get in touch</a>.</footer>
+</div>
+<script>
+const DATA=[
+["Hosting & server",[
+["Run a current PHP version (8.2 or newer)","Newer PHP is faster and gets security fixes.",1],
+["Use HTTP/2 or HTTP/3 and HTTPS everywhere","Check with your host or a CDN.",1],
+["Enable server-level page caching","Nginx FastCGI or LiteSpeed cache beats plugin-only caching.",1],
+["Turn on an object cache (Redis or Memcached)","Helps dynamic and WooCommerce pages.",0]]],
+["Images & media",[
+["Serve WebP or AVIF images","Convert uploads on the way in.",1],
+["Set width and height on every image","Prevents layout shift (CLS).",1],
+["Lazy-load below-the-fold images only","Do not lazy-load the hero image (LCP).",1],
+["Preload the LCP image","One preload tag can save hundreds of ms.",0]]],
+["Theme & front end",[
+["Load CSS and JS only on pages that need them","Dequeue plugin assets elsewhere.",1],
+["Defer or delay non-critical JavaScript","Analytics, chat widgets, sliders.",1],
+["Self-host fonts and use font-display: swap","Limit to 2 families and a few weights.",1],
+["Inline critical CSS for above-the-fold content","Keep the file small.",0],
+["Avoid page builders' heavy output where possible","A custom theme keeps the DOM small.",0]]],
+["Database & plugins",[
+["Remove unused plugins and themes","Each plugin adds queries and assets.",1],
+["Clean revisions, transients and spam comments","Limit post revisions in wp-config.php.",0],
+["Check autoloaded options size (under 1 MB)","Large autoload slows every request.",1],
+["Replace heavy plugins with a few lines of code","Small custom plugin beats a bloated one.",0]]],
+["Measure",[
+["Test with PageSpeed Insights on mobile","Aim for 90+ and green Core Web Vitals.",1],
+["Check real-user data in Search Console","Lab scores are not enough.",0],
+["Re-test after every major plugin or theme change","Make it a habit.",0]]]];
+const KEY="wp-audit-v1";let st=JSON.parse(localStorage.getItem(KEY)||"{}");
+const list=document.getElementById("list");let total=0,w=0;
+DATA.forEach(([t,items],si)=>{const s=document.createElement("section");s.innerHTML="<h2>"+t+"</h2>";
+items.forEach(([n,d,imp],i)=>{const id=si+"-"+i;total++;w+=imp?2:1;
+const l=document.createElement("label");l.innerHTML='<input type="checkbox" data-id="'+id+'" data-w="'+(imp?2:1)+'"><span>'+n+(imp?'<span class="tag">high impact</span>':'')+'<small>'+d+'</small></span>';
+const c=l.querySelector("input");c.checked=!!st[id];c.onchange=()=>{st[id]=c.checked;localStorage.setItem(KEY,JSON.stringify(st));upd()};s.appendChild(l)});list.appendChild(s)});
+function upd(){let done=0,dw=0;document.querySelectorAll("input[type=checkbox]").forEach(c=>{if(c.checked){done++;dw+=+c.dataset.w}});
+const p=Math.round(dw/w*100);document.getElementById("bar").style.width=p+"%";document.getElementById("txt").textContent=done+" of "+total+" done";
+document.getElementById("grade").textContent="Score "+p+"/100 "+(p>=85?"Excellent":p>=60?"Good, keep going":"Needs work")}
+document.getElementById("reset").onclick=()=>{st={};localStorage.removeItem(KEY);document.querySelectorAll("input[type=checkbox]").forEach(c=>c.checked=false);upd()};upd();
+</script></body></html>
